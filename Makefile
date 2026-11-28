@@ -6,7 +6,8 @@ help:
 		'make train    Prepare the data and train the model'
 
 install:
-	uv sync
+	uv sync --extra train
+	uv run pre-commit install
 
 data:
 	uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
