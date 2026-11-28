@@ -15,4 +15,16 @@ train:
 	uv run python -m churn.prepare
 	uv run python -m churn.train
 
-.PHONY: help install data train
+
+lint:
+	uv run ruff check .
+	uv run ruff format --check .
+
+format:
+	uv run ruff check --fix .
+	uv run ruff format .
+
+test:
+	uv run pytest
+
+.PHONY: help install data train lint format test

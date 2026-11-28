@@ -2,7 +2,6 @@ import pandera.pandas as pa
 
 from churn.data import CONTRACTS, INTERNET_SERVICES, PAYMENT_METHODS
 
-
 RAW_SCHEMA = pa.DataFrameSchema(
     {
         "customer_id": pa.Column(str, unique=True),
@@ -16,12 +15,10 @@ RAW_SCHEMA = pa.DataFrameSchema(
         "is_senior": pa.Column(int, pa.Check.isin([0, 1])),
         "churn": pa.Column(int, pa.Check.isin([0, 1])),
     },
-
     checks=pa.Check(
-        lambda df: df["total_charges"].isna()
-        | (
-            df["total_charges"]
-            <= df["tenure_months"] * df["monthly_charges"] * 1.10 + 1.0
+        lambda df: (
+            df["total_charges"].isna()
+            | (df["total_charges"] <= df["tenure_months"] * df["monthly_charges"] * 1.10 + 1.0)
         ),
         error="total_charges inconsistent with tenure_months x monthly_charges",
     ),
@@ -31,6 +28,7 @@ RAW_SCHEMA = pa.DataFrameSchema(
 )
 
 SCORING_SCHEMA = RAW_SCHEMA.remove_columns(["churn"]).set_name("scoring_customers")
+
 
 class BatchError(ValueError):
     pass
@@ -44,6 +42,7 @@ def check_batch(df, min_rows=100, max_missing=0.05):
     too_empty = missing[missing > max_missing]
     if not too_empty.empty:
         raise BatchError(f"Columns too empty: {too_empty.round(3).to_dict()}")
+
 
 def quarantine(df, schema=SCORING_SCHEMA):
     try:

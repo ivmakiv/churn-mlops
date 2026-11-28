@@ -1,4 +1,3 @@
-import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
@@ -33,6 +32,7 @@ class RatioFeatures(BaseEstimator, TransformerMixin):
         X["avg_monthly_spend"] = X["total_charges"] / tenure
         X["calls_per_year"] = X["support_calls"] / (tenure / 12)
         return X
+
 
 def build_preprocessor():
     numeric = NUMERIC_FEATURES + ["avg_monthly_spend", "calls_per_year"]
