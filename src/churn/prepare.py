@@ -4,6 +4,7 @@ import pandas as pd
 from sklearn.model_selection import train_test_split
 
 from churn.config import load_params
+from churn.schema import RAW_SCHEMA
 
 
 def clean(df):
@@ -22,7 +23,7 @@ def split(df, test_size, seed):
 def main():
     params = load_params()
     raw = pd.read_csv(params["data"]["raw_path"])
-    customers = clean(raw)
+    customers = RAW_SCHEMA.validate(clean(raw), lazy=True)
     train, test = split(customers, params["data"]["test_size"], params["seed"])
 
     output = Path(params["data"]["processed_dir"])
