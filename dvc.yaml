@@ -1,0 +1,42 @@
+stages:
+  prepare:
+    cmd: python -m churn.prepare
+    deps:
+      - data/raw/customers.csv
+      - src/churn/prepare.py
+      - src/churn/config.py
+      - src/churn/schema.py
+      - src/churn/data.py
+    params:
+      - seed
+      - data
+    outs:
+      - data/processed/train.csv
+      - data/processed/test.csv
+
+  train:
+    cmd: python -m churn.train
+    deps:
+      - data/processed/train.csv
+      - src/churn/config.py
+      - src/churn/features.py
+      - src/churn/train.py
+    params:
+      - seed
+      - train
+    outs:
+      - models/model.joblib
+
+  evaluate:
+    cmd: python -m churn.evaluate
+    deps:
+      - data/processed/test.csv
+      - models/model.joblib
+      - src/churn/config.py
+      - src/churn/features.py
+      - src/churn/evaluate.py
+    params:
+      - evaluate
+    metrics:
+      - reports/metrics.json:
+          cache: false

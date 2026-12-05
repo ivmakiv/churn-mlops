@@ -1,0 +1,109 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m churn.prepare
+    deps:
+    - path: data/raw/customers.csv
+      hash: md5
+      md5: b71192fbd06b7f9d784905b93a51e858
+      size: 314469
+    - path: src/churn/config.py
+      hash: md5
+      md5: 208ffbc10ac8b6bb8c9ebe268dabd002
+      size: 215
+    - path: src/churn/data.py
+      hash: md5
+      md5: 9231731a48092bc1e5487ba7086e1833
+      size: 5966
+    - path: src/churn/prepare.py
+      hash: md5
+      md5: 7bb37dc6a5fb274673d20579cd4488af
+      size: 984
+    - path: src/churn/schema.py
+      hash: md5
+      md5: 7c87ea6541503951ef028facaf63a5c1
+      size: 2473
+    params:
+      params.yaml:
+        data:
+          raw_path: data/raw/customers.csv
+          processed_dir: data/processed
+          test_size: 0.2
+        seed: 42
+    outs:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 12c4a3c3eac3756b8328b7c2a6cb51a0
+      size: 62777
+    - path: data/processed/train.csv
+      hash: md5
+      md5: eba3906d6ce9b49c16c9fc41177e66de
+      size: 250286
+  train:
+    cmd: python -m churn.train
+    deps:
+    - path: data/processed/train.csv
+      hash: md5
+      md5: eba3906d6ce9b49c16c9fc41177e66de
+      size: 250286
+    - path: src/churn/config.py
+      hash: md5
+      md5: 208ffbc10ac8b6bb8c9ebe268dabd002
+      size: 215
+    - path: src/churn/features.py
+      hash: md5
+      md5: 60b4b25b4986e00b7cc43a20a38d3792
+      size: 2167
+    - path: src/churn/train.py
+      hash: md5
+      md5: f76adb7f3171b2a06c543937a6c62e2d
+      size: 1000
+    params:
+      params.yaml:
+        seed: 42
+        train:
+          model: random_forest
+          logistic_regression:
+            C: 1.0
+          random_forest:
+            n_estimators: 200
+            max_depth: 8
+            min_samples_leaf: 5
+    outs:
+    - path: models/model.joblib
+      hash: md5
+      md5: 4d31982e9051e0c867f9feb407b1d100
+      size: 4094082
+  evaluate:
+    cmd: python -m churn.evaluate
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 12c4a3c3eac3756b8328b7c2a6cb51a0
+      size: 62777
+    - path: models/model.joblib
+      hash: md5
+      md5: 4d31982e9051e0c867f9feb407b1d100
+      size: 4094082
+    - path: src/churn/config.py
+      hash: md5
+      md5: 208ffbc10ac8b6bb8c9ebe268dabd002
+      size: 215
+    - path: src/churn/evaluate.py
+      hash: md5
+      md5: 64520f633d2df636e91a64b99e0040d9
+      size: 1575
+    - path: src/churn/features.py
+      hash: md5
+      md5: 60b4b25b4986e00b7cc43a20a38d3792
+      size: 2167
+    params:
+      params.yaml:
+        evaluate:
+          threshold: 0.5
+          min_roc_auc: 0.75
+    outs:
+    - path: reports/metrics.json
+      hash: md5
+      md5: edc882b11fe1c5841bfbecd3cd72a54d
+      size: 104

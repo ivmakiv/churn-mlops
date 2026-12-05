@@ -2,31 +2,35 @@ from pathlib import Path
 
 import joblib
 import pandas as pd
-from sklearn.metrics import accuracy_score, roc_auc_score
+from sklearn.model_selection import StratifiedKFold, cross_val_score
 
 from churn.config import load_params
 from churn.features import build_pipeline, split_xy
 
+MODEL_DIR = Path("models")
+
+
+def train_model(train, params):
+    X, y = split_xy(train)
+    pipeline = build_pipeline(params["train"], params["seed"])
+
+    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=params["seed"])
+    cv_auc = cross_val_score(pipeline, X, y, cv=folds, scoring="roc_auc").mean()
+
+    pipeline.fit(X, y)
+    return pipeline, float(cv_auc)
+
 
 def main():
     params = load_params()
-    processed = Path(params["data"]["processed_dir"])
+    processed_dir = Path(params["data"]["processed_dir"])
+    train = pd.read_csv(processed_dir / "train.csv")
 
-    X_train, y_train = split_xy(pd.read_csv(processed / "train.csv"))
-    X_test, y_test = split_xy(pd.read_csv(processed / "test.csv"))
+    pipeline, cv_auc = train_model(train, params)
 
-    pipeline = build_pipeline(params["train"], params["seed"])
-    pipeline.fit(X_train, y_train)
-
-    churn_probability = pipeline.predict_proba(X_test)[:, 1]
-    roc_auc = roc_auc_score(y_test, churn_probability)
-    accuracy = accuracy_score(y_test, churn_probability >= 0.5)
-    baseline = 1 - y_test.mean()
-
-    Path("models").mkdir(exist_ok=True)
-    joblib.dump(pipeline, "models/model.joblib")
-
-    print(f"train: roc_auc={roc_auc:.4f} accuracy={accuracy:.4f} (baseline {baseline:.4f})")
+    MODEL_DIR.mkdir(exist_ok=True)
+    joblib.dump(pipeline, MODEL_DIR / "model.joblib")
+    print(f"train: {params['train']['model']} cv_roc_auc={cv_auc:.4f}")
 
 
 if __name__ == "__main__":
