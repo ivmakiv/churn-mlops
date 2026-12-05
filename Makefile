@@ -3,7 +3,7 @@
 help:
 	@printf '%s\n' 'make install  Set up Python and the libraries' \
 		'make data     Generate the customer CSV' \
-		'make train    Prepare the data and train the model'
+		'make pipeline    Prepare the data and train the model'
 
 install:
 	uv sync --extra train
@@ -12,9 +12,9 @@ install:
 data:
 	uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
 
-train:
-	uv run python -m churn.prepare
-	uv run python -m churn.train
+pipeline:
+	uv run --extra train dvc repro
+	uv run --extra train dvc metrics show
 
 
 lint:
@@ -28,4 +28,4 @@ format:
 test:
 	uv run pytest
 
-.PHONY: help install data train lint format test
+.PHONY: help install data pipeline lint format test
