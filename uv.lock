@@ -435,6 +435,7 @@ dependencies = [
 [package.optional-dependencies]
 train = [
     { name = "dvc" },
+    { name = "matplotlib" },
     { name = "mlflow" },
 ]
 
@@ -450,6 +451,7 @@ dev = [
 requires-dist = [
     { name = "dvc", marker = "extra == 'train'", specifier = ">=3.50" },
     { name = "joblib", specifier = ">=1.4" },
+    { name = "matplotlib", marker = "extra == 'train'", specifier = ">=3.8" },
     { name = "mlflow", marker = "extra == 'train'", specifier = ">=3.18" },
     { name = "numpy", specifier = ">=1.26" },
     { name = "pandas", specifier = ">=2.2" },
