@@ -21,3 +21,10 @@ evaluate:
 mlflow:
   experiment: churn
   model_name: churn-classifier
+
+business:
+  call_cost: 5.0                # euros per retention call
+  retained_value: 300.0         # yearly margin of a customer who stays
+  success_rate: 0.3             # share of called churners who accept the offer and stay
+  weekly_capacity: 300          # calls the retention team can make per week
+  customer_base: 5000           # customers scored every week

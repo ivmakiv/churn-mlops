@@ -84,3 +84,14 @@ def test_no_large_gap_between_seniors_and_others(model, test_set):
     # The same metric code on each slice; the gap must stay below 0.10.
     gap = compute_metrics(model, seniors)["roc_auc"] - compute_metrics(model, others)["roc_auc"]
     assert abs(gap) < 0.10
+
+
+def test_equal_opportunity_for_seniors(model, test_set):
+    # Equal opportunity compares the recall: among real churners only...
+    churners = test_set[test_set["churn"] == 1]
+    # ...who would be called (flagged at the decision threshold)?
+    called = model.predict_proba(churners[FEATURES])[:, 1] >= 0.5
+    senior = churners["is_senior"].to_numpy() == 1
+    # Recall of seniors minus recall of the others: the mean of a boolean is a share.
+    gap = called[senior].mean() - called[~senior].mean()
+    assert abs(gap) < 0.10
