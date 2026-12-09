@@ -3,7 +3,8 @@
 help:
 	@printf '%s\n' 'make install  Set up Python and the libraries' \
 		'make data     Generate the customer CSV' \
-		'make pipeline    Prepare the data and train the model'
+		'make pipeline    Prepare the data and train the model' \
+		'make mlflow-ui  Open the local MLflow UI on port 5001'
 
 install:
 	uv sync --extra train
@@ -28,4 +29,7 @@ format:
 test:
 	uv run pytest
 
-.PHONY: help install data pipeline lint format test
+mlflow-ui:
+	uv run --extra train mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
+
+.PHONY: help install data pipeline lint format test mlflow-ui
