@@ -6,7 +6,7 @@ data:
   test_size: 0.2
 
 train:
-  model: random_forest
+  model: logistic_regression
   logistic_regression:
     C: 1.0
   random_forest:
