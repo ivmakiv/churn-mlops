@@ -5,7 +5,10 @@ help:
 		'make data     Generate the customer CSV' \
 		'make pipeline    Prepare the data and train the model' \
 		'make mlflow-ui  Open the local MLflow UI on port 5001' \
-		'make tune  Run the Optuna search (20 trials)'
+		'make tune  Run the Optuna search (20 trials)' \
+		'make register  Register the latest model as challenger' \
+		'make promote  Compare and promote the challenger' \
+		'make export  Export the champion for serving'
 
 install:
 	uv sync --extra train
@@ -36,4 +39,13 @@ mlflow-ui:
 tune:
 	uv run --extra train python -m churn.tune --trials 20
 
-.PHONY: help install data pipeline lint format test mlflow-ui tune
+register:
+	uv run --extra train python -m churn.registry register
+
+promote:
+	uv run --extra train python -m churn.registry promote
+
+export:
+	uv run --extra train python -m churn.registry export --alias champion --out models/champion
+
+.PHONY: help install data pipeline lint format test mlflow-ui tune register promote export
