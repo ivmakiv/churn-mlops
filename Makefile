@@ -4,7 +4,8 @@ help:
 	@printf '%s\n' 'make install  Set up Python and the libraries' \
 		'make data     Generate the customer CSV' \
 		'make pipeline    Prepare the data and train the model' \
-		'make mlflow-ui  Open the local MLflow UI on port 5001'
+		'make mlflow-ui  Open the local MLflow UI on port 5001' \
+		'make tune  Run the Optuna search (20 trials)'
 
 install:
 	uv sync --extra train
@@ -32,4 +33,7 @@ test:
 mlflow-ui:
 	uv run --extra train mlflow ui --backend-store-uri sqlite:///mlflow.db --port 5001
 
-.PHONY: help install data pipeline lint format test mlflow-ui
+tune:
+	uv run --extra train python -m churn.tune --trials 20
+
+.PHONY: help install data pipeline lint format test mlflow-ui tune

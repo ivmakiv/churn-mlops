@@ -9,3 +9,8 @@ __pycache__/
 mlflow.db
 mlruns/
 mlartifacts/
+
+# Reports are rebuilt by the scripts and may contain customer ids: only the metrics
+# that DVC compares between commits are kept in Git.
+reports/*
+!reports/metrics.json
