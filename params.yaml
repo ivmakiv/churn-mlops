@@ -17,3 +17,7 @@ train:
 evaluate:
   threshold: 0.5
   min_roc_auc: 0.75
+
+mlflow:
+  experiment: churn
+  model_name: churn-classifier
