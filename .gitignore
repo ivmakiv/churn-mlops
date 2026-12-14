@@ -19,3 +19,6 @@ reports/*
 models/champion/
 # Simulated production traffic and its labels (Step 7, Day 4): generated, never committed
 data/production/
+
+# Runtime outputs
+logs/

@@ -1,4 +1,5 @@
 .DEFAULT_GOAL := help
+PORT ?= 8000
 
 help:
 	@printf '%s\n' 'make install  Set up Python and the libraries' \
@@ -8,7 +9,8 @@ help:
 		'make tune  Run the Optuna search (20 trials)' \
 		'make register  Register the latest model as challenger' \
 		'make promote  Compare and promote the challenger' \
-		'make export  Export the champion for serving'
+		'make export  Export the champion for serving' \
+		'make serve  Run the prediction API locally'
 
 install:
 	uv sync --extra train
@@ -48,4 +50,7 @@ promote:
 export:
 	uv run --extra train python -m churn.registry export --alias champion --out models/champion
 
-.PHONY: help install data pipeline lint format test mlflow-ui tune register promote export
+serve:
+	MODEL_PATH=models/champion/model.joblib PREDICTION_LOG=logs/predictions.jsonl uv run uvicorn churn.api:app --reload --port $(PORT)
+
+.PHONY: help install data pipeline lint format test mlflow-ui tune register promote export serve
