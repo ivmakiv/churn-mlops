@@ -21,7 +21,8 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 # --frozen: exactly uv.lock; --no-dev: no pytest or ruff; --no-install-project: only the
 # third-party packages for now (our code is not copied yet).
-RUN uv sync --frozen --no-dev --no-install-project
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev --no-install-project
 
 # Then the code (changes often, so it comes last).
 COPY README.md ./
