@@ -1,0 +1,18 @@
+# What "docker build" must NOT send to the builder: smaller context, faster builds, and
+# no data, secrets or local state inside an image layer.
+# Local environment and Git history: rebuilt or useless in the image.
+.venv
+.git
+# Data and its cache: personal data must never end up in an image.
+.dvc/cache
+data
+# MLflow local store: runs and artefacts stay on the machine that tracked them.
+mlruns
+mlartifacts
+mlflow.db
+# Runtime outputs and reports.
+logs
+reports
+# The tests are not needed to serve predictions.
+tests
+**/__pycache__

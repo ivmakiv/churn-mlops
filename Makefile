@@ -10,7 +10,9 @@ help:
 		'make register  Register the latest model as challenger' \
 		'make promote  Compare and promote the challenger' \
 		'make export  Export the champion for serving' \
-		'make serve  Run the prediction API locally'
+		'make serve  Run the prediction API locally' \
+		'make docker-build  Build the champion image' \
+		'make docker-run  Run the champion image locally'
 
 install:
 	uv sync --extra train
@@ -53,4 +55,10 @@ export:
 serve:
 	MODEL_PATH=models/champion/model.joblib PREDICTION_LOG=logs/predictions.jsonl uv run uvicorn churn.api:app --reload --port $(PORT)
 
-.PHONY: help install data pipeline lint format test mlflow-ui tune register promote export serve
+docker-build:
+	docker build --build-arg MODEL_DIR=models/champion -t churn-api:local .
+
+docker-run:
+	docker run --rm -p 127.0.0.1:$(PORT):8000 churn-api:local
+
+.PHONY: help install data pipeline lint format test mlflow-ui tune register promote export serve docker-build docker-run
