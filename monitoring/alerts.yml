@@ -34,3 +34,17 @@ groups:
         labels: {severity: warning}
         annotations:
           summary: "Predicted churn rate above 35 %: check input drift"
+
+  - name: churn-recording
+    rules:
+      # A recording rule computes an expression at every evaluation and stores the result
+      # as a new series: dashboards and alerts read it instead of recomputing it.
+      # Naming convention: level:metric:operations.
+      - record: churn:predicted_churn_share:rate5m
+        expr: >
+          sum(rate(churn_predictions_total{label="churn"}[5m]))
+            / sum(rate(churn_predictions_total[5m]))
+      - record: churn:predict_latency_p95:rate5m
+        expr: >
+          histogram_quantile(0.95,
+            sum by (le) (rate(churn_api_request_latency_seconds_bucket{endpoint="/predict"}[5m])))
