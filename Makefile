@@ -12,7 +12,9 @@ help:
 		'make export  Export the champion for serving' \
 		'make serve  Run the prediction API locally' \
 		'make docker-build  Build the champion image' \
-		'make docker-run  Run the champion image locally'
+		'make docker-run  Run the champion image locally' \
+		'make up  Start the API and monitoring stack' \
+		'make down  Stop the monitoring stack'
 
 install:
 	uv sync --extra train
@@ -61,4 +63,11 @@ docker-build:
 docker-run:
 	docker run --rm -p 127.0.0.1:$(PORT):8000 churn-api:local
 
-.PHONY: help install data pipeline lint format test mlflow-ui tune register promote export serve docker-build docker-run
+up:
+	mkdir -p logs
+	docker compose up --build -d
+
+down:
+	docker compose down
+
+.PHONY: help install data pipeline lint format test mlflow-ui tune register promote export serve docker-build docker-run up down

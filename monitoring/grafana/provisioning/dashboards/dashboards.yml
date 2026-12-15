@@ -1,0 +1,8 @@
+# Grafana reads this file at startup: load every dashboard JSON found in a folder.
+apiVersion: 1
+providers:
+  - name: churn
+    folder: MLOps course              # the folder shown in Grafana's Dashboards page
+    type: file                        # dashboards are files, versioned in Git
+    options:
+      path: /var/lib/grafana/dashboards # mounted from monitoring/grafana/dashboards

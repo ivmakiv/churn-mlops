@@ -1,0 +1,9 @@
+# The data source of every panel, created at startup: no clicking in the UI.
+apiVersion: 1
+datasources:
+  - name: Prometheus
+    uid: prometheus          # a fixed id: the dashboard JSON refers to it
+    type: prometheus
+    access: proxy            # Grafana's server queries Prometheus, not the browser
+    url: http://prometheus:9090   # the Compose service name, resolved by Docker's DNS
+    isDefault: true

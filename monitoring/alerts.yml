@@ -1,0 +1,36 @@
+# Alerting rules, loaded by Prometheus (rule_files in prometheus.yml).
+# Each rule: an expression that is true when something is wrong, a "for" delay
+# (pending, then firing if still true), a severity label used to route the alert,
+# and annotations read by the person on call.
+groups:
+  - name: churn-api
+    rules:
+      # Symptom: Prometheus cannot scrape the API (crashed, unreachable, wrong port).
+      - alert: ApiDown
+        expr: up{job="churn-api"} == 0
+        for: 30s                  # tolerate one missed scrape before alerting
+        labels: {severity: critical}
+        annotations:
+          summary: "The churn API does not answer Prometheus"
+
+      # Symptom: users wait. p95 over 1 minute, from the latency histogram buckets.
+      - alert: HighLatencyP95
+        expr: >
+          histogram_quantile(0.95,
+            sum by (le) (rate(churn_api_request_latency_seconds_bucket{endpoint="/predict"}[1m])))
+          > 0.5
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "p95 latency of /predict above 500 ms"
+
+      - alert: ChurnRateShift
+        # Share of customers predicted as churners over 5 minutes, compared with the
+        # ~20 % seen on the test set. A large move is a symptom of drift, not a proof.
+        expr: >
+          sum(rate(churn_predictions_total{label="churn"}[5m]))
+            / sum(rate(churn_predictions_total[5m])) > 0.35
+        for: 1m
+        labels: {severity: warning}
+        annotations:
+          summary: "Predicted churn rate above 35 %: check input drift"

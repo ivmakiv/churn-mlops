@@ -1,0 +1,45 @@
+# The prediction API with its monitoring stack.
+#   mkdir -p logs && docker compose up --build
+# API http://localhost:8000/docs | Prometheus http://localhost:9090 | Grafana http://localhost:3000
+# Each service is one container; inside the stack, a service name is also its DNS name.
+services:
+  api:
+    # Built from the Dockerfile of the project, with the champion exported from the registry.
+    build:
+      context: .
+      args:
+        MODEL_DIR: models/champion
+    image: churn-api:local    # the name given to the built image
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"            # host port : container port
+    environment:
+      PREDICTION_LOG: /app/logs/predictions.jsonl   # input of the drift report
+    volumes:
+      - ./logs:/app/logs     # bind mount: the log survives the container ("mkdir -p logs" first)
+
+  prometheus:
+    # Scrapes http://api:8000/metrics every 5 s (service names are DNS names in Compose).
+    image: prom/prometheus:v3.5.0   # a pinned version: the same stack for everyone
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      # :ro mounts the files read-only: the container cannot modify the repository.
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    depends_on:              # start order only: it does not wait for the API to be ready
+      - api
+
+  grafana:
+    # The data source and the dashboard are provisioned from files: no manual setup.
+    image: grafana/grafana:12.1.0
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin   # training only: never in production
+    volumes:
+      # Provisioning: the Prometheus data source and the dashboard folder, read at startup.
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus

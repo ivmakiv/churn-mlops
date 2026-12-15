@@ -1,0 +1,15 @@
+# Prometheus configuration of the lab stack (mounted by docker-compose.yml).
+global:
+  scrape_interval: 5s          # short for the lab; 15-60 s is usual in production
+  evaluation_interval: 5s      # how often the alerting rules are evaluated
+
+rule_files:
+  - /etc/prometheus/alerts.yml # the alerting rules, mounted next to this file
+
+scrape_configs:
+  # Prometheus pulls the metrics: every 5 s it calls GET http://api:8000/metrics.
+  # "api" is the name of the service in docker-compose.yml, resolved by Docker's DNS.
+  - job_name: churn-api        # becomes the label job="churn-api" of every series
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:8000"]
