@@ -1,0 +1,23 @@
+# Add replicas when the average CPU of the pods goes above 70 % of their request.
+# The HPA reads the CPU from metrics-server every 15 s, and computes
+#   desired replicas = ceil(current replicas x current CPU / target CPU)
+# It scales up quickly, and down only after a stabilisation window (5 minutes by
+# default), so that a short pause in the load does not remove pods too early.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: churn-api
+spec:
+  scaleTargetRef:                 # what to scale: the Deployment of the API
+    apiVersion: apps/v1
+    kind: Deployment
+    name: churn-api
+  minReplicas: 2                  # never fewer than 2: one pod can die without an outage
+  maxReplicas: 6                  # a ceiling that protects the cluster (and the bill)
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        # A percentage of resources.requests.cpu of the container: without a CPU
+        # request in the Deployment, the HPA cannot compute it and does nothing.
+        target: {type: Utilization, averageUtilization: 70}

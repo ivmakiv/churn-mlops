@@ -1,0 +1,9 @@
+# The list of manifests applied together by "kubectl apply -k k8s/".
+# Kustomize can also patch them per environment (an overlay for staging, one for
+# production) without copying files, for example to change the image tag or the replicas.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - deployment.yaml               # the pods: image, probes, resources, rolling update
+  - service.yaml                  # the stable address in front of them
+  - hpa.yaml                      # the autoscaler

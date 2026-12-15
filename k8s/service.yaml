@@ -1,0 +1,12 @@
+# A stable address in front of the pods: clients call http://churn-api, never a pod.
+# Pods come and go (rolling updates, autoscaling); the Service follows them through
+# their labels and spreads the requests over the pods that are Ready.
+apiVersion: v1
+kind: Service
+metadata:
+  name: churn-api                 # the DNS name inside the cluster
+spec:
+  selector: {app: churn-api}      # every pod with this label receives traffic
+  ports:
+    - port: 80                    # the port clients call
+      targetPort: 8000            # the port uvicorn listens on inside the container

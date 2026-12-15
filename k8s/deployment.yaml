@@ -1,0 +1,66 @@
+# The churn API on Kubernetes: 2 replicas, probes, resources, non-root, rolling updates.
+#   kubectl apply -k k8s/
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: churn-api
+  labels: {app: churn-api}
+spec:
+  replicas: 2                         # the starting point; the HPA changes it under load
+  revisionHistoryLimit: 5            # kubectl rollout undo can go back 5 versions
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1                    # at most one extra pod during an update
+      maxUnavailable: 0              # never fewer ready pods than replicas
+  # Which pods belong to this Deployment: those with the label app=churn-api.
+  selector:
+    matchLabels: {app: churn-api}
+  # The template of every pod: changing it (a new image) triggers a rolling update.
+  template:
+    metadata:
+      labels: {app: churn-api}       # must match the selector above and the Service
+      # Conventional annotations: a Prometheus inside the cluster discovers the pods to scrape.
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: /metrics
+    spec:
+      securityContext:
+        runAsNonRoot: true             # refuse to start a container that would run as root
+        runAsUser: 1000                # the uid of the user app of the image
+      containers:
+        - name: api
+          image: churn-api:local     # kind: "kind load docker-image churn-api:local"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          # requests: what the scheduler reserves (and what the HPA percentage refers to);
+          # limits: the ceiling. 250m = a quarter of a core. Above the memory limit, the
+          # container is killed (OOMKilled); above the CPU limit, it is slowed down.
+          resources:
+            requests: {cpu: 250m, memory: 384Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          lifecycle:
+            preStop:
+              exec:
+                command: ["python", "-c", "import time; time.sleep(5)"]
+          readinessProbe:            # receive traffic only once the model is loaded
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:             # restart the container if it stops answering
+            httpGet: {path: /health, port: 8000}
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true     # the image cannot be modified at runtime
+            capabilities: {drop: ["ALL"]}  # no Linux privileges at all
+          volumeMounts:
+            - name: tmp                      # the only writable place
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}                     # an empty folder, deleted with the pod

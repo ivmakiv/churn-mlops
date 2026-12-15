@@ -1,0 +1,22 @@
+# One load-generator pod (not part of kustomization.yaml: apply it only for a test).
+#   kubectl create configmap load --from-file=loadtest/incluster.py
+#   kubectl apply -f k8s/loadtest-pod.yaml
+apiVersion: v1
+kind: Pod                                    # a single pod, not a Deployment: it runs once
+metadata:
+  name: loadtest
+spec:
+  restartPolicy: Never                       # when the script ends, the pod stays Completed
+  containers:
+    - name: load
+      image: churn-api:local                 # any image with Python works; this one is loaded
+      imagePullPolicy: IfNotPresent
+      command: ["python", "/scripts/incluster.py", "240", "12"]   # seconds, threads
+      # The script comes from the ConfigMap "load", mounted as a file in /scripts.
+      volumeMounts:
+        - name: scripts
+          mountPath: /scripts
+  volumes:
+    - name: scripts
+      configMap:
+        name: load
