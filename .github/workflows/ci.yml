@@ -1,0 +1,116 @@
+# CI/CD of the churn project (copy to .github/workflows/ in YOUR repository).
+#   every push / pull request : lint + tests, then train and check the quality gate
+#   push on main              : build the serving image and push it to GitHub Packages
+name: ci
+
+# When the workflow runs.
+on:
+  push:
+    branches: [main]          # every push on main
+  pull_request:               # every pull request, whatever its branch
+  workflow_dispatch:          # a "Run workflow" button in the Actions tab
+
+# Least privilege for every job: read the code. The image job adds what it needs.
+permissions:
+  contents: read
+
+# A new push on the same branch cancels the run still in progress: no queue of stale runs.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Job 1: fast checks on the code, before spending minutes on training.
+  quality:
+    runs-on: ubuntu-latest      # a fresh virtual machine, destroyed after the job
+    steps:
+      - uses: actions/checkout@v5     # get the code of the commit being tested
+      - uses: astral-sh/setup-uv@v6   # install uv
+        with:
+          enable-cache: true          # reuse downloaded packages between runs
+      - name: Install
+        # --frozen: install exactly uv.lock, never re-resolve on the runner.
+        run: uv sync --frozen --extra train
+      - name: Lint
+        run: |
+          uv run ruff check .
+          uv run ruff format --check .
+      - name: Tests
+        run: uv run pytest
+
+  # Job 2: rebuild the model from scratch and apply the quality gate.
+  train:
+    # Runs only if lint and tests passed: no training on broken code.
+    needs: quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      # Each job starts on a new machine: checkout and install again.
+      - run: uv sync --frozen --extra train
+      - name: Get the data
+        # The course data is synthetic and deterministic, so CI regenerates it.
+        # With a real DVC remote, replace this step by: uv run dvc pull
+        run: uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
+      - name: Run the pipeline (fails if the quality gate fails)
+        run: uv run dvc repro
+      # The metrics appear on the page of the run, readable without downloading anything.
+      - name: Publish the metrics in the job summary
+        run: |
+          echo "## Model metrics" >> "$GITHUB_STEP_SUMMARY"
+          uv run dvc metrics show --md >> "$GITHUB_STEP_SUMMARY"
+      - name: Compare with main (pull requests only)
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin main:refs/remotes/origin/main
+          echo "## Change vs main" >> "$GITHUB_STEP_SUMMARY"
+          # "|| true": a missing baseline (first run) must not fail the job.
+          uv run dvc metrics diff origin/main --md >> "$GITHUB_STEP_SUMMARY" || true
+      # Hand the trained model to the image job (jobs run on different machines).
+      - uses: actions/upload-artifact@v4
+        with:
+          name: model
+          path: |
+            models/model.joblib
+            models/metadata.json
+            reports/metrics.json
+
+  # Job 3: package the model trained by job 2 into the serving image.
+  image:
+    needs: train
+    # Publish only what reached main: pull requests build nothing that could be deployed.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    # Least privilege: only this job may write packages.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+      # The model trained by job 2, put back in models/ and reports/.
+      - uses: actions/download-artifact@v4
+        with:
+          name: model
+      - uses: docker/setup-buildx-action@v3   # BuildKit: needed for the gha layer cache
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}   # a token created for this run only
+      - name: Image name in lower case (required by the registry)
+        # ${VAR,,} is bash for "VAR in lower case"; $GITHUB_ENV passes it to the next steps.
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/build-push-action@v6
+        with:
+          context: .                    # the build context: the checked-out repository
+          push: true
+          build-args: MODEL_DIR=models  # the model of job 2, not the registry champion
+          # Two tags: the commit (traceable, immutable) and latest (convenient).
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          # Reuse the Docker layers of previous runs (GitHub Actions cache).
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
