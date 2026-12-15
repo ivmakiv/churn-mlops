@@ -53,7 +53,7 @@ jobs:
       - name: Get the data
         # The course data is synthetic and deterministic, so CI regenerates it.
         # With a real DVC remote, replace this step by: uv run dvc pull
-        run: uv run python -m churn.data --n 5000 --seed 42 --out data/raw/customers.csv
+        run: uv run python -m churn.data --n 5000 --seed 2026 --drift 1.0 --out data/raw/customers.csv
       - name: Run the pipeline (fails if the quality gate fails)
         run: uv run dvc repro
       # The metrics appear on the page of the run, readable without downloading anything.
