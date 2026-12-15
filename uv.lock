@@ -425,6 +425,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "httpx" },
     { name = "joblib" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -460,6 +461,7 @@ dev = [
 requires-dist = [
     { name = "dvc", marker = "extra == 'train'", specifier = ">=3.50" },
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx", specifier = ">=0.27" },
     { name = "joblib", specifier = ">=1.4" },
     { name = "matplotlib", marker = "extra == 'train'", specifier = ">=3.8" },
     { name = "mlflow", marker = "extra == 'train'", specifier = ">=3.18" },
