@@ -1,0 +1,34 @@
+# Lab 3.3 design sketch for a shared registry and a production approval environment.
+name: release
+on:
+  workflow_dispatch:                # started by hand (or by an API call after a promotion)
+    inputs:
+      alias: {description: "registry alias to ship", default: champion}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: production         # required reviewers approve before the job starts
+    permissions: {contents: read, packages: write, id-token: write}   # least privilege
+    env:
+      # The shared tracking server: its address is a variable, its token a secret.
+      MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI }}
+      MLFLOW_TRACKING_TOKEN: ${{ secrets.MLFLOW_TRACKING_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --extra train      # the registry client needs MLflow
+      # The registry decides what ships: the model behind the alias, not a CI training.
+      - name: Export a registry alias
+        env:
+          MODEL_ALIAS: ${{ inputs.alias }}
+        run: uv run --extra train python -m churn.registry export --alias "$MODEL_ALIAS" --out models/release
+      - id: version                 # read the version to tag the image with it
+        run: echo "v=$(jq -r .version models/release/metadata.json)" >> "$GITHUB_OUTPUT"
+      - uses: docker/login-action@v3
+        with: {registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}"}
+      - uses: docker/build-push-action@v6
+        with:
+          push: true
+          build-args: MODEL_DIR=models/release   # bake the exported model into the image
+          # One image per model version: rollback = deploy the previous tag.
+          tags: ghcr.io/${{ github.repository }}:model-v${{ steps.version.outputs.v }}
