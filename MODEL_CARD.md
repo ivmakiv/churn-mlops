@@ -1,10 +1,10 @@
-# Model card for churn-classifier v2
+# Model card for churn-classifier v3
 
 ## Model details
 
 Logistic regression in a scikit-learn pipeline with ratio features, scaling, and one-hot encoding.
-Trained 2026-12-09 with C = 1.0. Registry alias **@champion**.
-MLflow run **ba2f1afbfb444a459d8a656b173e7c55**. Git commit **e55ce9c**.
+Trained 2026-12-15 with C = 1.0. Registry alias **@champion**.
+MLflow run **67cd9c61f75545559556f0d2f9c84966**. Git commit **60c5d23**.
 
 ## Intended use
 
@@ -18,10 +18,10 @@ with no subscription history fall outside the evaluated scope.
 
 ## Training and evaluation data
 
-Synthetic TelcoNova CRM export, DVC tag **data-v1**. After removing duplicates, the stratified
-split used 4,000 customers for training and held out 1,000 for evaluation.
-Churn prevalence was 27.3% in training and 27.3% in evaluation.
-Model tuning used cross-validation within the training data.
+Synthetic TelcoNova CRM export after the price increase, DVC tag **data-v2**. After removing duplicates,
+the stratified split used 4,000 customers for training and held out 1,000 for evaluation.
+Churn prevalence was 31.1% in training and 31.1% in evaluation.
+The separate 600-customer week was used for promotion.
 
 ## Metrics
 
@@ -29,9 +29,15 @@ Precision and recall use threshold 0.5.
 
 | Split | Customers | ROC AUC | Precision | Recall |
 |---|---:|---:|---:|---:|
-| Test overall | 1000 | 0.8571 | 0.6976 | 0.5238 |
-| Senior customers | 169 | 0.8440 | 0.7500 | 0.5455 |
-| Other customers | 831 | 0.8592 | 0.6848 | 0.5183 |
+| Test overall | 1000 | 0.8714 | 0.6961 | 0.6334 |
+| Senior customers | 159 | 0.8801 | 0.6481 | 0.7447 |
+| Other customers | 841 | 0.8702 | 0.7074 | 0.6136 |
+| Post-increase promotion week | 600 | 0.8942 | 0.7403 | 0.6826 |
+
+## Rollback
+
+Move `@champion` to version 2 with `python -m churn.registry alias champion 2`.
+Run `make export` and rebuild the API image with `docker compose up --build -d api`.
 
 ## Limitations
 

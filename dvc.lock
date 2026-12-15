@@ -5,8 +5,8 @@ stages:
     deps:
     - path: data/raw/customers.csv
       hash: md5
-      md5: b71192fbd06b7f9d784905b93a51e858
-      size: 314469
+      md5: 91c668fe8ea26324001941caabb76ee4
+      size: 325684
     - path: src/churn/config.py
       hash: md5
       md5: 208ffbc10ac8b6bb8c9ebe268dabd002
@@ -33,19 +33,19 @@ stages:
     outs:
     - path: data/processed/test.csv
       hash: md5
-      md5: 12c4a3c3eac3756b8328b7c2a6cb51a0
-      size: 62777
+      md5: 9e0ce681bc1f5f18cf9dbd37274ee7b7
+      size: 64584
     - path: data/processed/train.csv
       hash: md5
-      md5: eba3906d6ce9b49c16c9fc41177e66de
-      size: 250286
+      md5: b8ed5d58780884ef0bf3bdce0c8ea5c4
+      size: 259623
   train:
     cmd: python -m churn.train
     deps:
     - path: data/processed/train.csv
       hash: md5
-      md5: eba3906d6ce9b49c16c9fc41177e66de
-      size: 250286
+      md5: b8ed5d58780884ef0bf3bdce0c8ea5c4
+      size: 259623
     - path: src/churn/config.py
       hash: md5
       md5: 208ffbc10ac8b6bb8c9ebe268dabd002
@@ -75,26 +75,26 @@ stages:
     outs:
     - path: models/metadata.json
       hash: md5
-      md5: c3abb2e8a261229a3c366f0b8c1cb56f
+      md5: 142c66bccbb60dc2ce10b592aad5adb0
       size: 489
     - path: models/model.joblib
       hash: md5
-      md5: 2440851830199748febeb7d034bbeb1f
+      md5: 1c25c8117124cf8bc8be3e7194c21ba3
       size: 4833
   evaluate:
     cmd: python -m churn.evaluate
     deps:
     - path: data/processed/test.csv
       hash: md5
-      md5: 12c4a3c3eac3756b8328b7c2a6cb51a0
-      size: 62777
+      md5: 9e0ce681bc1f5f18cf9dbd37274ee7b7
+      size: 64584
     - path: models/metadata.json
       hash: md5
-      md5: c3abb2e8a261229a3c366f0b8c1cb56f
+      md5: 142c66bccbb60dc2ce10b592aad5adb0
       size: 489
     - path: models/model.joblib
       hash: md5
-      md5: 2440851830199748febeb7d034bbeb1f
+      md5: 1c25c8117124cf8bc8be3e7194c21ba3
       size: 4833
     - path: src/churn/config.py
       hash: md5
@@ -116,5 +116,5 @@ stages:
     outs:
     - path: reports/metrics.json
       hash: md5
-      md5: 93fb9df4f33d15881ee026a2b584801a
-      size: 103
+      md5: a672fb0fbe4e3547929bcf924ba1d35f
+      size: 104

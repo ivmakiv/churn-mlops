@@ -1,0 +1,35 @@
+# Lab 4.3 design sketch. The runner needs a shared DVC remote, model registry, and labelled data.
+name: drift-check
+on:
+  schedule:
+    - cron: "0 6 * * 1"        # every Monday at 06:00 UTC
+  workflow_dispatch:
+permissions:                   # least privilege: read the code, open an issue
+  contents: read
+  issues: write
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen --extra train   # --frozen: exactly the locked versions
+      - name: Get the reference data, the champion and last week's labelled data
+        run: |
+          uv run dvc pull data/processed/train.csv
+          # download models/champion/ and data/production/last-week.csv
+          # from the registry and the data platform (credentials in secrets)
+      - name: Drift and performance report
+        run: |
+          uv run python -m churn.monitoring --current data/production/last-week.csv \
+            --model models/champion/model.joblib --fail-on-drift
+      # --fail-on-drift makes the step fail on drift; the next step only runs then.
+      # It opens an issue instead of retraining directly: a human decides.
+      - name: Ask for a retraining
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # "run: |": a block, because the title contains ": ", which plain YAML forbids.
+        run: |
+          gh issue create --title "Drift detected: retraining needed" \
+            --body "See ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
