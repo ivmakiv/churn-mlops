@@ -16,7 +16,7 @@ train:
 
 evaluate:
   threshold: 0.5
-  min_roc_auc: 0.75
+  min_roc_auc: 0.95
 
 mlflow:
   experiment: churn
